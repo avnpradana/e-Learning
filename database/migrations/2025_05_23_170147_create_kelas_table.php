@@ -13,7 +13,9 @@ return new class extends Migration
     {
         Schema::create('kelas', function (Blueprint $table) {
             $table->id();
-            $table->string('nama_kelas')->unique();
+            $table->foreignId('guru_id')->constrained('users')->cascadeOnDelete();
+            $table->string('kode_kelas')->unique();
+            $table->string('nama_kelas');
             $table->string('deskripsi')->nullable();
             $table->string('avatar')->nullable();  
             $table->timestamps();

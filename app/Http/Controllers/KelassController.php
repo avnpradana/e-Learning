@@ -17,11 +17,12 @@ class KelassController extends Controller
     public function index()
     {
         $kelas = Kelas::all();
+        
 
         // Ambil pengajuan kelas siswa yang sedang login
         $pengajuan = PendaftaranKelas::where('user_id', Auth::id())
             ->get()
-            ->keyBy('kelas_id'); 
+            ->keyBy('kelas_id');
 
         return view('frontend.kelas', [
             'title' => 'Kelas Management',
@@ -30,32 +31,36 @@ class KelassController extends Controller
         ]);
     }
 
-    public function detailkelas($id)
+   public function detailKelas($id)
     {
-        // Ambil satu kelas berdasarkan ID, sekaligus relasi 'materials'
-        $kelas = Kelas::with('materials')->findOrFail($id);
+        // Ambil kelas + relasi yang dibutuhkan
+        $kelas = Kelas::with([
+            'materials',
+            'guru',     // guru pembuat kelas
+            'siswa'     // untuk cek apakah user sudah join
+        ])->findOrFail($id);
 
-        // Ambil daftar mapel terkait kelas ini
+        // Ambil daftar mapel dalam kelas
         $kelasmapel = KelasMapel::where('kelas_id', $id)->get();
 
         return view('frontend.detailkelas', [
-            'title' => 'Detail Kelas',
-            'kelas' => $kelas,
-            'kelasmapel' => $kelasmapel,
+            'title'       => 'Detail Kelas',
+            'kelas'       => $kelas,
+            'kelasmapel'  => $kelasmapel,
         ]);
     }
 
-  public function detailmapel($id)
+    public function detailmapel($id)
     {
         $kelas = KelasMapel::with(['ujianSoal.soalDetail', 'videoMateris'])->findOrFail($id);
         $userId = Auth::id();
 
         // Ambil ID ujian yang sudah dijawab user
         $ujianSudahDikerjakan = JawabanSiswa::where('user_id', $userId)
-        ->select('soal_detail_id')
-        ->distinct()
-        ->pluck('soal_detail_id')
-        ->toArray();
+            ->select('soal_detail_id')
+            ->distinct()
+            ->pluck('soal_detail_id')
+            ->toArray();
 
         return view('frontend.detailmapel', [
             'title' => 'Detail Mata Pelajaran',
@@ -71,15 +76,15 @@ class KelassController extends Controller
         $soal = SoalDetail::findOrFail($id);
 
         // Bisa juga ambil data ujian soal jika perlu
-         $ujian = UjianSoal::with('soalDetails')->findOrFail($id);
+        $ujian = UjianSoal::with('soalDetails')->findOrFail($id);
 
         return view('frontend.kerjakansoal', compact('soal', 'ujian'));
     }
     public function submitJawaban(Request $request, $ujianId)
     {
-        $user = Auth::user(); 
+        $user = Auth::user();
         $ujian = UjianSoal::with('soalDetails')->findOrFail($ujianId);
-        $jawabanInput = $request->input('jawaban'); 
+        $jawabanInput = $request->input('jawaban');
 
         $skor = 0;
         $jawabanBenar = 0;
@@ -89,46 +94,46 @@ class KelassController extends Controller
             $jawaban = strtolower($jawabanInput[$soal->id] ?? '');
             $benar = strtolower($soal->jawaban_benar) === $jawaban;
 
-        // Simpan jawaban ke DB
-        JawabanSiswa::create([
-            'user_id' => $user->id,
-            'soal_id' => $ujian->id, 
-            'soal_detail_id' => $soal->id,
-            'jawaban' => strtoupper($jawaban),
-            'is_benar' => $benar,
-        ]);
+            // Simpan jawaban ke DB
+            JawabanSiswa::create([
+                'user_id' => $user->id,
+                'soal_id' => $ujian->id,
+                'soal_detail_id' => $soal->id,
+                'jawaban' => strtoupper($jawaban),
+                'is_benar' => $benar,
+            ]);
 
-        // Hitung skor
-        if ($benar) {
-            $skor++;
-            $jawabanBenar++;
-        } else {
-            $jawabanSalah++;
+            // Hitung skor
+            if ($benar) {
+                $skor++;
+                $jawabanBenar++;
+            } else {
+                $jawabanSalah++;
+            }
+
+            // Tambahkan info jawaban siswa ke soal (agar bisa diakses di blade)
+            $soal->jawaban_user = $jawaban;
+            $soal->is_correct = $benar;
         }
 
-        // Tambahkan info jawaban siswa ke soal (agar bisa diakses di blade)
-        $soal->jawaban_user = $jawaban;
-        $soal->is_correct = $benar;
-    }
+        $totalSoal = $ujian->soalDetails->count();
 
-    $totalSoal = $ujian->soalDetails->count();
-
-    return view('frontend.hasilujian', [
-        'ujian' => $ujian,
-        'skor' => $skor,
-        'totalSoal' => $totalSoal,
-        'jawabanBenar' => $jawabanBenar,
-        'jawabanSalah' => $jawabanSalah,
-    ]);
+        return view('frontend.hasilujian', [
+            'ujian' => $ujian,
+            'skor' => $skor,
+            'totalSoal' => $totalSoal,
+            'jawabanBenar' => $jawabanBenar,
+            'jawabanSalah' => $jawabanSalah,
+        ]);
     }
     public function kerjakanUjian($ujian_id)
     {
         $ujian = UjianSoal::with('soalDetail')->findOrFail($ujian_id);
 
         // Cegah pengerjaan ulang
-       $sudah = JawabanSiswa::where('user_id', Auth::id())
-        ->whereIn('soal_detail_id', $ujian->soalDetail->pluck('id'))
-        ->exists();
+        $sudah = JawabanSiswa::where('user_id', Auth::id())
+            ->whereIn('soal_detail_id', $ujian->soalDetail->pluck('id'))
+            ->exists();
 
         if ($sudah) {
             return redirect()->back()->with('error', 'Anda sudah mengerjakan ujian ini.');
@@ -136,33 +141,25 @@ class KelassController extends Controller
 
         return view('frontend.kerjakansoal', compact('ujian'));
     }
-   public function ajukanKelas(Request $request)
+    public function joinDenganKode(Request $request)
     {
         $request->validate([
-            'kelas_id' => 'required|exists:kelas,id',
-            'nis' => 'required|string|max:20',
-            'foto_identitas' => 'required|image|mimes:jpg,jpeg,png|max:2048',
+            'kode_kelas' => 'required'
         ]);
 
-        $fotoPath = $request->file('foto_identitas')->store('foto_identitas', 'public');
+        $kelas = Kelas::where('kode_kelas', $request->kode_kelas)->first();
 
-        PendaftaranKelas::updateOrCreate(
-            [
-                'user_id' => Auth::id(),
-                'kelas_id' => $request->kelas_id,
-            ],
-            [
-                'status' => 'diajukan',
-                'nis' => $request->nis,
-                'foto_identitas' => $fotoPath,
-            ]
-        );
+        if (!$kelas) {
+            return back()->with('error', 'Kode kelas tidak valid');
+        }
 
-        return back()->with('success', 'Pengajuan bergabung telah dikirim.');
+        if ($kelas->siswa()->where('user_id', auth()->id())->exists()) {
+            return back()->with('info', 'Kamu sudah tergabung di kelas ini');
+        }
+
+        $kelas->siswa()->attach(auth()->id());
+
+        return back()->with('success', 'Berhasil masuk kelas 🎉');
     }
-
-
-
-
 
 }

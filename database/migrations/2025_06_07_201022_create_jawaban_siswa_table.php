@@ -10,7 +10,7 @@ class CreateJawabanSiswaTable extends Migration
     {
         Schema::create('jawaban_siswa', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('soal_id'); // wajib ada
+            $table->unsignedBigInteger('soal_id'); 
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('soal_detail_id')->constrained('soal_detail')->onDelete('cascade');
             $table->string('jawaban', 1);

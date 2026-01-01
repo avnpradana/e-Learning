@@ -2,320 +2,290 @@
 
 namespace App\Http\Controllers\Admin;
 
-
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
 use App\Models\Kelas;
+use App\Models\KelasMapel;
 use App\Models\VideoMateri;
 use App\Models\UjianSoal;
 use App\Models\SoalDetail;
-use App\Models\KelasMapel;
 use App\Models\JawabanSiswa;
-use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use App\Models\PendaftaranKelas;
-use App\Models\User;
 use App\Models\Material;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\NilaiExport;
+
+
+
 
 class KelasController extends Controller
 {
+    private function onlyGuru()
+    {
+        if (auth()->user()->role !== 'guru') {
+            abort(403, 'Akses hanya untuk guru');
+        }
+    }
+
     public function index()
     {
-        $data = [
+        if (auth()->user()->role === 'admin') {
+            $kelas = Kelas::latest()->get();
+        } else {
+            $kelas = Kelas::where('guru_id', auth()->id())->latest()->get();
+        }
+
+        return view('backend.kelas', [
             'title' => 'Kelas Management',
-            'kelas' => Kelas::with('users')->get()
-        ];
-        return view('backend.kelas', $data);
+            'kelas' => $kelas
+        ]);
     }
 
     public function store(Request $request)
     {
-        $validatedData = $request->validate([
+        $this->onlyGuru();
+
+        $data = $request->validate([
             'nama_kelas' => 'required|string|max:255',
             'deskripsi'  => 'nullable|string|max:500',
-            'avatar'     => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'avatar'     => 'nullable|image|max:2048',
         ]);
 
         if ($request->hasFile('avatar')) {
-            $validatedData['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        Kelas::create($validatedData);
+        $data['guru_id'] = auth()->id();
+        $data['kode_kelas'] = 'KLS-' . strtoupper(substr(uniqid(), -6));
 
-        return redirect()->route('kelas.index')
-            ->with('success', 'Kelas berhasil ditambahkan.');
+        Kelas::create($data);
+
+        return redirect()->route('kelas.index')->with('success', 'Kelas berhasil dibuat');
     }
 
-    public function mapeldetail($id)
+    public function show($id)
     {
-        $data = [
-            'title' => 'Detail Kelas',
-            'kelas' => Kelas::findOrFail($id), // pastikan kelas ditemukan
-            'ujian_soal' => UjianSoal::with('soalDetail')->where('kelas_id', $id)->get(),
-            'videoMateris' => VideoMateri::where('kelas_id', $id)->get(),
-            'soalDetails' => SoalDetail::whereHas('ujianSoal', function($query) use ($id) {
-                $query->where('kelas_id', $id);
-            })->get(),
-        ];
+        $kelas = Kelas::findOrFail($id);
 
-        return view('backend.kelasmapel', $data);
+        if (auth()->user()->role === 'guru' && $kelas->guru_id !== auth()->id()) {
+            abort(403);
+        }
+
+        return view('backend.kelas_show', compact('kelas'));
     }
 
     public function tampilmapel($id)
     {
-        $kelas = Kelas::findOrFail($id);
-        $kelasmapel = KelasMapel::where('kelas_id', $id)->get();
+        $kelas = Kelas::with(['pengajuanSiswa.user'])->findOrFail($id);
+
+
+        if (auth()->user()->role === 'guru' && $kelas->guru_id !== auth()->id()) {
+            abort(403);
+        }
 
         return view('backend.kelasmapel', [
             'title' => 'Detail Kelas',
             'kelas' => $kelas,
-            'kelasmapel' => $kelasmapel,
+            'kelasmapel' => KelasMapel::where('kelas_id', $id)->get(),
         ]);
     }
 
-    public function tambahmapel(Request $request)
+
+    public function tambahmapel(Request $request, $id)
     {
-        $request->validate([
-            'kelas_id' => 'required|exists:kelas,id',
+        $this->onlyGuru();
+
+        $kelas = Kelas::where('id', $id)
+            ->where('guru_id', auth()->id())
+            ->firstOrFail();
+
+        $data = $request->validate([
             'nama_mapel' => 'required|string|max:100',
             'deskripsi' => 'required|string',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'gambar' => 'nullable|image|max:2048',
         ]);
 
-        $data = $request->only(['nama_mapel', 'deskripsi']);
-        $data['kelas_id'] = $request->kelas_id;
-
         if ($request->hasFile('gambar')) {
-            $data['gambar'] = $request->file('gambar')->store('mapel_gambar', 'public');
+            $data['gambar'] = $request->file('gambar')->store('mapel', 'public');
         }
+
+        $data['kelas_id'] = $kelas->id;
 
         KelasMapel::create($data);
 
-        return redirect()->back()->with('success', 'Kelas Mapel berhasil ditambahkan!');
-    }
-
-    public function detailkelas($id)
-    {
-        $kelasMapel = KelasMapel::with('materials')->findOrFail($id);
-        $guruList = User::where('role', 'guru')->get(); 
-        
-
-        return view('backend.lihatkelas', [
-            'title' => 'Detail Mata Pelajaran',
-            'kelas' => $kelasMapel,
-            'ujian_soal' => UjianSoal::where('mapel_id', $id)->get(),
-            'videoMateris' => VideoMateri::where('mapel_id', $id)->get(),
-            'guruList' => $guruList,
-        ]);
-    }
-
-    public function tambahVideoMateri(Request $request, $mapelId)
-    {
-        $request->validate([
-            'judul' => 'required|string|max:255',
-            'youtube_url' => 'required|url'
-        ]);
-
-        VideoMateri::create([
-            'mapel_id' => $mapelId,
-            'judul' => $request->judul,
-            'youtube_url' => $request->youtube_url
-        ]);
-
-        return redirect()->back()->with('success', 'Video materi berhasil ditambahkan.');
-    }
-
-    public function detailVideo($id)
-    {
-        $kelas = KelasMapel::with('videoMateris')->findOrFail($id);
-
-        return view('backend.lihatkelas', [
-            'title' => 'Detail Kelas',
-            'kelas' => $kelas,
-        ]);
-    }
-
-    public function tambahSoal(Request $request, $mapelId)
-    {
-        $request->validate([
-            'judul_soal' => 'required|string|max:255',
-            'waktu_ujian' => 'required|integer|min:1',
-            'soal' => 'required|array|min:1',
-            'soal.*.pertanyaan' => 'required|string',
-            'soal.*.pilihan_a' => 'required|string',
-            'soal.*.pilihan_b' => 'required|string',
-            'soal.*.pilihan_c' => 'required|string',
-            'soal.*.pilihan_d' => 'required|string',
-            'soal.*.jawaban_benar' => 'required|in:A,B,C,D',
-        ]);
-
-        // Pastikan kelas mapel ada
-        $kelasMapel = KelasMapel::findOrFail($mapelId);
-
-        // Simpan data ujian soal
-       $ujian = new UjianSoal();
-        $ujian->mapel_id = $kelasMapel->id;
-        $ujian->kelas_id = $kelasMapel->kelas_id; // ✅ tambahkan baris ini
-        $ujian->judul_soal = $request->judul_soal;
-        $ujian->waktu_ujian = $request->waktu_ujian;
-        $ujian->save();
-
-
-        // Simpan semua soal detail
-        foreach ($request->soal as $item) {
-            $soalDetail = new SoalDetail();
-            $soalDetail->ujian_id = $ujian->id;
-            $soalDetail->pertanyaan = $item['pertanyaan'];
-            $soalDetail->pilihan_a = $item['pilihan_a'];
-            $soalDetail->pilihan_b = $item['pilihan_b'];
-            $soalDetail->pilihan_c = $item['pilihan_c'];
-            $soalDetail->pilihan_d = $item['pilihan_d'];
-            $soalDetail->jawaban_benar = $item['jawaban_benar'];
-            $soalDetail->save();
-        }
-
-        return redirect()->back()->with('success', 'Soal berhasil ditambahkan.');
-    }
-
-    public function hapussoal($id)
-    {
-        $ujianSoal = UjianSoal::findOrFail($id);
-        $ujianSoal->delete();
-
-        return redirect()->back()->with('success', 'Ujian soal berhasil dihapus');
-    }
-
-    public function updateSoal(Request $request, $mapelId, $soalId)
-    {
-        $request->validate([
-            'judul_soal' => 'required|string|max:255',
-            'waktu_ujian' => 'required|integer|min:1',
-        ]);
-
-        $soal = UjianSoal::where('mapel_id', $mapelId)->findOrFail($soalId);
-        $soal->judul_soal = $request->judul_soal;
-        $soal->waktu_ujian = $request->waktu_ujian;
-        $soal->save();
-
-        return redirect()->back()->with('success', 'Soal berhasil diperbarui.');
+        return back()->with('success', 'Mapel berhasil ditambahkan');
     }
 
     public function updateMapel(Request $request, $id)
     {
-        $request->validate([
-            'nama_mapel' => 'required|string|max:100',
-            'deskripsi' => 'nullable|string',
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-        ]);
+        $this->onlyGuru();
 
         $mapel = KelasMapel::findOrFail($id);
-        $mapel->nama_mapel = $request->nama_mapel;
-        $mapel->deskripsi = $request->deskripsi;
+        $mapel->update($request->only('nama_mapel', 'deskripsi'));
 
-        if ($request->hasFile('gambar')) {
-            $mapel->gambar = $request->file('gambar')->store('mapel_gambar', 'public');
-        }
-
-        $mapel->save();
-
-        return redirect()->back()->with('success', 'Mapel berhasil diperbarui.');
+        return back()->with('success', 'Mapel diperbarui');
     }
-
 
     public function hapusMapel($id)
     {
+        $this->onlyGuru();
+        KelasMapel::findOrFail($id)->delete();
+        return back()->with('success', 'Mapel dihapus');
+    }
+
+    public function tambahVideoMateri(Request $request, $mapelId)
+    {
+        $this->onlyGuru();
+
+        $request->validate([
+            'judul' => 'required',
+            'youtube_url' => 'required|url'
+        ]);
+
+        $mapel = KelasMapel::findOrFail($mapelId);
+
+       
+        if (auth()->user()->role === 'guru' &&
+            $mapel->kelas->guru_id !== auth()->id()) {
+            abort(403);
+        }
+
+        VideoMateri::create([
+            'mapel_id' => $mapel->id, 
+            'judul' => $request->judul,
+            'youtube_url' => $request->youtube_url,
+        ]);
+
+        return back()->with('success', 'Video ditambahkan');
+    }
+
+
+    public function tambahSoal(Request $request, $id)
+    {
+        $this->onlyGuru();
+
+        $request->validate([
+            'judul_soal' => 'required',
+            'waktu_ujian' => 'required|integer|min:1',
+            'soal' => 'required|array|min:1',
+        ]);
+
         $mapel = KelasMapel::findOrFail($id);
-        $mapel->delete();
 
-        return redirect()->back()->with('success', 'Mapel berhasil dihapus.');
+        $ujian = UjianSoal::create([
+            'mapel_id' => $mapel->id,
+            'kelas_id' => $mapel->kelas_id,
+            'judul_soal' => $request->judul_soal,
+            'waktu_ujian' => $request->waktu_ujian,
+        ]);
+
+        foreach ($request->soal as $s) {
+            SoalDetail::create([
+                'ujian_id' => $ujian->id,
+                'pertanyaan' => $s['pertanyaan'],
+                'pilihan_a' => $s['pilihan_a'],
+                'pilihan_b' => $s['pilihan_b'],
+                'pilihan_c' => $s['pilihan_c'],
+                'pilihan_d' => $s['pilihan_d'],
+                'jawaban_benar' => $s['jawaban_benar'],
+            ]);
+        }
+
+        return back()->with('success', 'Soal ditambahkan');
     }
+
+    public function hapussoal($id, $soalId)
+    {
+        $this->onlyGuru();
+        UjianSoal::findOrFail($soalId)->delete();
+        return back()->with('success', 'Soal dihapus');
+    }
+
+    public function updateSoal(Request $request, $id, $soalId)
+    {
+        $this->onlyGuru();
+
+        UjianSoal::findOrFail($soalId)->update([
+            'judul_soal' => $request->judul_soal,
+            'waktu_ujian' => $request->waktu_ujian,
+        ]);
+
+        return back()->with('success', 'Soal diperbarui');
+    }
+
+    
     public function nilaiSiswa(Request $request)
-{
-    $soalId = $request->get('soal_id'); // ambil soal_id dari query string
+    {
+        $title = 'Nilai Siswa';
+        $ujianIdTerpilih = $request->get('soal_id');
 
-    $daftarSoal = DB::table('ujian_soal')->get();
+        $daftarUjian = UjianSoal::orderBy('created_at', 'desc')->get();
 
+        $nilai = collect();
+        $ranking = collect();
 
-    $nilai = collect();
+        if ($ujianIdTerpilih) {
+            $nilai = DB::table('jawaban_siswa')
+                ->join('users', 'users.id', '=', 'jawaban_siswa.user_id')
+                ->where('jawaban_siswa.soal_id', $ujianIdTerpilih)
+                ->select(
+                    'users.id as user_id',
+                    'users.name as nama_siswa',
+                    DB::raw('SUM(is_benar) as jumlah_benar'),
+                    DB::raw('COUNT(jawaban_siswa.id) as jumlah_soal_dijawab'),
+                    DB::raw('(SUM(is_benar) / COUNT(jawaban_siswa.id)) * 100 as persentase')
+                )
+                ->groupBy('users.id', 'users.name')
+                ->orderByDesc('persentase')
+                ->get();
 
-     $jawabanSiswa = JawabanSiswa::whereHas('soalDetail', function ($q) use ($soalId) {
-        $q->where('ujian_id', $soalId);
-    })->get()->groupBy('user_id');
+            
+            $ranking = $nilai->values();
+        }
 
-    if ($soalId) {
-        $nilai = DB::table('jawaban_siswa')
-    ->select(
-        'jawaban_siswa.user_id',
-        'users.name as nama_siswa',
-        'ujian_soal.judul_soal',
-        DB::raw('count(soal_detail.id) as jumlah_soal'),
-        DB::raw('SUM(CASE WHEN jawaban_siswa.jawaban = soal_detail.jawaban_benar THEN 1 ELSE 0 END) as jumlah_benar'),
-        DB::raw('ROUND((SUM(CASE WHEN jawaban_siswa.jawaban = soal_detail.jawaban_benar THEN 1 ELSE 0 END) / count(soal_detail.id)) * 100, 2) as persentase')
-    )
-    ->join('users', 'jawaban_siswa.user_id', '=', 'users.id')
-    ->join('soal_detail', 'jawaban_siswa.soal_id', '=', 'soal_detail.id')
-    ->join('ujian_soal', 'soal_detail.ujian_id', '=', 'ujian_soal.id')
-    ->where('ujian_soal.id', $soalId)
-    ->groupBy('jawaban_siswa.user_id', 'users.name', 'ujian_soal.judul_soal')
-    ->get();
-
+        return view('backend.nilai', compact(
+            'nilai',
+            'daftarUjian',
+            'ujianIdTerpilih',
+            'title',
+            'ranking'
+        ));
     }
 
-    return view('backend.nilai', [
-        'title' => 'Nilai Siswa per Soal',
-        'nilai' => $nilai,
-        'daftarSoal' => $daftarSoal,
-        'jawabanSiswa' => $jawabanSiswa,
-    ]);
-}
 
+    public function daftarPengajuan()
+    {
+        return view('backend.pengajuan', [
+            'title' => 'Pengajuan Kelas',
+            'pengajuan' => PendaftaranKelas::latest()->get()
+        ]);
+    }
 
-public function daftarPengajuan()
-{
-    $pengajuan = PendaftaranKelas::with('user', 'kelas')->latest()->get();
+    public function accPengajuan($id)
+    {
+        PendaftaranKelas::findOrFail($id)->update(['status' => 'disetujui']);
+        return back()->with('success', 'Pengajuan disetujui');
+    }
 
-    return view('backend.pengajuan', [
-        'title' => 'Daftar Pengajuan Kelas',
-        'pengajuan' => $pengajuan,
-    ]);
-}
+    public function tolakPengajuan($id)
+    {
+        PendaftaranKelas::findOrFail($id)->update(['status' => 'ditolak']);
+        return back()->with('success', 'Pengajuan ditolak');
+    }
 
-
-public function accPengajuan($id)
-{
-    $pengajuan = PendaftaranKelas::findOrFail($id);
-    $pengajuan->status = 'disetujui';
-    $pengajuan->save();
-
-    return redirect()->back()->with('success', 'Pengajuan berhasil disetujui.');
-}
-
-public function tolakPengajuan($id)
-{
-    $pengajuan = PendaftaranKelas::findOrFail($id);
-    $pengajuan->status = 'ditolak';
-    $pengajuan->save();
-
-    return redirect()->back()->with('success', 'Pengajuan berhasil ditolak.');
-}
-public function setWaliKelas(Request $request, $id)
-{
-    $request->validate([
-        'wali_kelas' => 'required|string|max:255'
-    ]);
-
-    $kelas = KelasMapel::findOrFail($id);
-    $kelas->wali_kelas = $request->wali_kelas;
-    $kelas->save();
-
-    return redirect()->back()->with('success', 'Wali kelas berhasil diperbarui.');
-}
     public function storemateri(Request $request)
     {
+        $this->onlyGuru();
+        
         $request->validate([
-            'judul' => 'required|string|max:255',
+            'judul' => 'required',
             'file' => 'required|file',
-            'mapel_id' => 'required|exists:kelas_mapels,id',
+            'mapel_id' => 'required|exists:kelas_mapels,id'
         ]);
+        
 
         $path = $request->file('file')->store('materi', 'public');
 
@@ -325,8 +295,46 @@ public function setWaliKelas(Request $request, $id)
             'file_path' => $path,
         ]);
 
-        return back()->with('success', 'Materi berhasil ditambahkan ke tabel materials.');
+        return back()->with('success', 'Materi ditambahkan');
     }
 
+    public function destroy($id)
+    {
+        $this->onlyGuru();
+        Material::findOrFail($id)->delete();
+        return back()->with('success', 'Materi dihapus');
+    }
+
+    public function detailMapel($mapelId)
+    {
+    $mapel = KelasMapel::with([
+        'videoMateris',
+        'ujianSoal',
+        'kelas'
+    ])->findOrFail($mapelId);
+
+    if (
+        auth()->user()->role === 'guru' &&
+        $mapel->kelas->guru_id !== auth()->id()
+    ) {
+        abort(403);
+    }
+
+    return view('backend.lihatkelas', [
+        'title'  => 'Detail Mata Pelajaran',
+        'kelas'  => $mapel->kelas,
+        'mapel'  => $mapel,
+        'video'  => $mapel->videoMateris,
+        'ujian'  => $mapel->ujianSoal,
+        'materi' => Material::where('mapel_id', $mapel->id)->get(),
+    ]);
+    }
+
+
+
+    public function exportNilaiExcel($soalId)
+    {
+        return Excel::download(new NilaiExport($soalId), 'nilai-ujian.xlsx');
+    }
 
 }

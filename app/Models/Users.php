@@ -2,44 +2,45 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Users extends Authenticatable
 {
     use HasApiTokens, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
-     *
-     * @var array
+     * Mass assignable
      */
     protected $guarded = [];
 
     /**
-     * The attributes that should be hidden for arrays.
-     *
-     * @var array
+     * Hidden attributes
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password',
+        'remember_token',
     ];
 
     /**
-     * The attributes that should be cast to native types.
-     *
-     * @var array
+     * Casts
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
 
-    public function kelas(): BelongsTo
+    /**
+     * Relasi: User bisa mengikuti banyak kelas
+     */
+    public function kelas(): BelongsToMany
     {
-        return $this->belongsTo(Kelas::class, 'id');
+        return $this->belongsToMany(
+            Kelas::class,
+            'kelas_siswa', // tabel pivot
+            'user_id',     // FK user di pivot
+            'kelas_id'     // FK kelas di pivot
+        )->withTimestamps();
     }
 }

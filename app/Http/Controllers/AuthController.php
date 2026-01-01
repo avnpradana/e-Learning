@@ -71,5 +71,29 @@ class AuthController extends Controller
 
         return redirect('/login');
     }
+     public function indexguru()
+    {
+        return view('backend.registerguru', [
+            'title' => 'Register Guru',
+        ]);
+    }
+    public function storeGuru(Request $request)
+    {
+        $request->validate([
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|email|unique:users',
+            'password' => 'required|min:6',
+        ]);
+
+        Users::create([
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'password' => Hash::make($request->password),
+            'role'     => 'guru',
+        ]);
+
+        return redirect()->route('login')
+            ->with('success', 'Akun guru berhasil dibuat');
+    }
 
 }

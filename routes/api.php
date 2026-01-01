@@ -1,25 +1,35 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\UsersController;
-
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\HomeController;
+use App\Http\Controllers\Api\KelasController;
+use App\Http\Controllers\Api\PodcastController;
 
-Route::prefix('v1')->group(function () {
-    // === AUTH ROUTES ===
-    Route::post('/register', [AuthController::class, 'register'])->name('api.auth.register');
-    Route::post('/login',    [AuthController::class, 'login'])->name('api.auth.login');
+// --- Authentication Routes ---
+Route::post('register', [AuthController::class, 'register']);
+Route::post('login', [AuthController::class, 'login']);
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::get('/me',      [AuthController::class, 'me'])->name('api.auth.me');
-        Route::post('/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+// --- Protected Routes (Memerlukan Token Sanctum) ---
+Route::middleware('auth:sanctum')->group(function () {
+    
+    // Auth
+    Route::post('logout', [AuthController::class, 'logout']);
+    Route::get('user', [AuthController::class, 'user']);
 
-        // Users CRUD
-        Route::get('/users',          [UsersController::class, 'index'])->name('api.users.index');
-        Route::post('/users',         [UsersController::class, 'store'])->name('api.users.store');
-        Route::get('/users/{id}',     [UsersController::class, 'show'])->name('api.users.show');
-        Route::post('/users/{id}',    [UsersController::class, 'update'])->name('api.users.update');
-        Route::delete('/users/{id}',  [UsersController::class, 'destroy'])->name('api.users.destroy');
-    });
+    // Home
+    Route::get('home', [HomeController::class, 'index']);
+
+    // Kelas Management
+    Route::get('kelas', [KelasController::class, 'index']);
+    Route::get('kelas/{id}', [KelasController::class, 'detailKelas']);
+    Route::get('mapel/{id}', [KelasController::class, 'detailMapel']);
+    Route::post('kelas/ajukan', [KelasController::class, 'ajukanKelas']);
+
+    // Ujian
+    Route::get('ujian/{ujian_id}/kerjakan', [KelasController::class, 'kerjakanUjian']);
+    Route::post('ujian/{ujianId}/submit', [KelasController::class, 'submitJawaban']);
+    
+    // Podcast
+    Route::get('podcast', [PodcastController::class, 'index']);
 });
-

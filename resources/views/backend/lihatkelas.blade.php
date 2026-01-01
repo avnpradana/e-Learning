@@ -14,68 +14,24 @@
                     <ul class="list-group">
                         <li class="list-group-item border-0 d-flex p-4 mb-2 bg-gray-100 border-radius-lg">
                             <div class="d-flex flex-column">
-                                <h6 class="mb-3 text-sm">{{ $kelas->wali_kelas ?? '-' }}</h6>
-                                <span class="mb-2 text-xs">Nama Mapel:
-                                    <span class="text-dark font-weight-bold ms-sm-2">{{ $kelas->nama_mapel }}</span>
-                                </span>
-                                <span class="mb-2 text-xs">Deskripsi Mapel:
-                                    <span class="text-dark ms-sm-2 font-weight-bold">{{ $kelas->deskripsi }}</span>
+                                <h5>{{ $mapel->nama_mapel }}</h5>
+                                <p class="text-muted">{{ $mapel->deskripsi }}</p>
+
+                                <span class="badge bg-light text-dark border cursor-pointer"
+                                    onclick="navigator.clipboard.writeText(' {{ $kelas->kode_kelas }}')"
+                                    title="Klik untuk salin kode">
+                                    {{ $kelas->kode_kelas }}
                                 </span>
                             </div>
                             <div class="ms-auto text-end">
-                                <a href="#" class="btn btn-link text-primary px-3 mb-0" data-bs-toggle="modal"
-                                    data-bs-target="#modalWaliKelas{{ $kelas->id }}">
-                                    <i class="fas fa-user-edit text-primary me-2"></i>Set Wali Kelas
-                                </a>
-                                <!-- Modal Pilih Wali Kelas -->
-                                <div class="modal fade" id="modalWaliKelas{{ $kelas->id }}" tabindex="-1"
-                                    aria-labelledby="modalWaliLabel{{ $kelas->id }}" aria-hidden="true">
-                                    <div class="modal-dialog">
-                                        <div class="modal-content">
-                                            <form action="{{ route('mapel.setWaliKelas', $kelas->id) }}" method="POST">
-                                                @csrf
-                                                @method('PUT')
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title" id="modalWaliLabel{{ $kelas->id }}">Pilih
-                                                        Wali Kelas</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                        aria-label="Tutup"></button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <div class="mb-3">
-                                                        <label for="wali_kelas_{{ $kelas->id }}">Wali Kelas</label>
-                                                        <select name="wali_kelas" id="wali_kelas_{{ $kelas->id }}"
-                                                            class="form-select" required>
-                                                            <option value="" disabled selected>-- Pilih Guru --</option>
-                                                            @foreach($guruList as $guru)
-                                                            <option value="{{ $guru->name }}"
-                                                                {{ $kelas->wali_kelas === $guru->name ? 'selected' : '' }}>
-                                                                {{ $guru->name }}
-                                                            </option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button class="btn btn-primary" type="submit">Simpan</button>
-                                                    <button class="btn btn-secondary" type="button"
-                                                        data-bs-dismiss="modal">Batal</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
+                            
 
                                 <a href="javascript:;"
                                     class="btn btn-link text-danger text-gradient px-3 mb-0 btn-delete"
-                                    data-id="{{ $kelas->id }}" data-url="{{ route('mapel.hapus', $kelas->id) }}">
-                                    <i class="far fa-trash-alt me-2"></i>Delete
+                                    data-id="{{ $mapel->id }}" data-url="{{ route('mapel.hapus', $mapel->id) }}">
+                                    <i class="far fa-trash-alt me-2"></i> Hapus Mapel
                                 </a>
 
-                                <a href="#" class="btn btn-link text-dark px-3 mb-0" data-bs-toggle="modal"
-                                    data-bs-target="#modalEditMapel{{ $kelas->id }}">
-                                    <i class="fas fa-pencil-alt text-dark me-2"></i>Edit
-                                </a>
 
                                 <!-- Modal Edit Mapel -->
                                 <div class="modal fade" id="modalEditMapel{{ $kelas->id }}" tabindex="-1"
@@ -157,35 +113,41 @@
                 </div>
                 <div class="card-body p-3 pb-0" style="max-height: 179px; overflow-y: auto;">
                     <ul class="list-group">
-                        @forelse($kelas->videoMateris as $video)
+                        @forelse($video as $v)
                         <li class="list-group-item border-0 d-flex justify-content-between ps-0 mb-2 border-radius-lg">
                             <div class="d-flex flex-column">
-                                <h6 class="mb-1 text-dark font-weight-bold text-sm">{{ $video->judul }}</h6>
-                                <a href="{{ $video->youtube_url }}" class="text-xs text-primary"
-                                    target="_blank">{{ $video->youtube_url }}</a>
+                                <h6 class="mb-1 text-dark font-weight-bold text-sm">
+                                    {{ $v->judul }}
+                                </h6>
+                                <a href="{{ $v->youtube_url }}" class="text-xs text-primary" target="_blank">
+                                    {{ $v->youtube_url }}
+                                </a>
                             </div>
+
                             <div class="d-flex align-items-center text-sm">
                                 <button class="btn btn-link text-dark text-sm mb-0 px-0 ms-4" data-bs-toggle="modal"
-                                    data-bs-target="#modalVideo{{ $video->id }}">
+                                    data-bs-target="#modalVideo{{ $v->id }}">
                                     <i class="fas fa-play-circle text-lg me-1"></i>
                                 </button>
                             </div>
-                            <!-- Modal -->
-                            <div class="modal fade" id="modalVideo{{ $video->id }}" tabindex="-1"
-                                aria-labelledby="modalLabel{{ $video->id }}" aria-hidden="true">
+
+                            <!-- Modal Video -->
+                            <div class="modal fade" id="modalVideo{{ $v->id }}" tabindex="-1"
+                                aria-labelledby="modalLabel{{ $v->id }}" aria-hidden="true">
                                 <div class="modal-dialog modal-lg modal-dialog-centered">
                                     <div class="modal-content">
                                         <div class="modal-header">
-                                            <h5 class="modal-title" id="modalLabel{{ $video->id }}">{{ $video->judul }}
+                                            <h5 class="modal-title" id="modalLabel{{ $v->id }}">
+                                                {{ $v->judul }}
                                             </h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                aria-label="Close"></button>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                         </div>
                                         <div class="modal-body">
                                             <div class="ratio ratio-16x9">
                                                 <iframe
-                                                    src="https://www.youtube.com/embed/{{ getYoutubeId($video->youtube_url) }}"
-                                                    frameborder="0" allowfullscreen></iframe>
+                                                    src="https://www.youtube.com/embed/{{ getYoutubeId($v->youtube_url) }}"
+                                                    allowfullscreen>
+                                                </iframe>
                                             </div>
                                         </div>
                                     </div>
@@ -193,10 +155,13 @@
                             </div>
                         </li>
                         @empty
-                        <li class="list-group-item text-center text-muted">Belum ada video materi.</li>
+                        <li class="list-group-item text-center text-muted">
+                            Belum ada video materi.
+                        </li>
                         @endforelse
                     </ul>
                 </div>
+
             </div>
         </div>
     </div>
@@ -221,8 +186,9 @@
                                 <div class="modal fade" id="modalTambahSoal" tabindex="-1"
                                     aria-labelledby="modalTambahSoalLabel" aria-hidden="true">
                                     <div class="modal-dialog modal-xl">
-                                        <form action="{{ route('kelas.tambah-soal', $kelas->id) }}" method="POST">
+                                        <form action="{{ route('kelas.tambah-soal', $mapel->id) }}" method="POST">
                                             @csrf
+
                                             <div class="modal-content">
                                                 <div class="modal-header">
                                                     <h5 class="modal-title" id="modalTambahSoalLabel">Tambah Soal</h5>
@@ -325,50 +291,56 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach ($ujian_soal as $u)
+                                        @forelse ($ujian as $u)
                                         <tr>
                                             <td>
                                                 <div class="d-flex px-2 align-items-center">
                                                     <h6 class="mb-0 text-sm">{{ $u->judul_soal }}</h6>
                                                 </div>
                                             </td>
+
                                             <td>
-                                                <p class="text-sm font-weight-bold mb-0">{{ $u->waktu_ujian }} menit</p>
+                                                <p class="text-sm font-weight-bold mb-0">
+                                                    {{ $u->waktu_ujian }} menit
+                                                </p>
                                             </td>
+
                                             <td>
                                                 <span
-                                                    class="badge bg-gradient-primary text-uppercase text-xs font-weight-bold">aktif</span>
+                                                    class="badge bg-gradient-primary text-uppercase text-xs font-weight-bold">
+                                                    aktif
+                                                </span>
                                             </td>
+
                                             <td class="align-middle text-center">
-                                                <div class="align-middle text-center">
-                                                    <a href="{{ route('admin.nilai.siswa', ['soal_id' => $u->id]) }}"
-                                                        class="btn btn-sm btn-outline-warning">
-                                                        Nilai Siswa
-                                                    </a>
-                                                </div>
+                                                <a href="{{ route('admin.nilai.siswa', ['soal_id' => $u->id]) }}"
+                                                    class="btn btn-sm btn-outline-warning">
+                                                    Nilai Siswa
+                                                </a>
                                             </td>
+
                                             <td class="align-middle text-center">
-                                                <button type="button" class="btn btn-sm btn-outline-info"
-                                                    data-bs-toggle="modal"
+                                                <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
                                                     data-bs-target="#modalDetailSoal{{ $u->id }}">
                                                     Detail
                                                 </button>
                                             </td>
+
                                             <td class="align-middle text-center">
                                                 <div class="dropdown">
-                                                    <button class="btn btn-link text-secondary mb-0 p-0" type="button"
-                                                        id="dropdownMenu{{ $u->id }}" data-bs-toggle="dropdown"
-                                                        aria-expanded="false">
+                                                    <button class="btn btn-link text-secondary mb-0 p-0"
+                                                        data-bs-toggle="dropdown">
                                                         <i class="fa fa-ellipsis-v text-xs"></i>
                                                     </button>
-                                                    <ul class="dropdown-menu dropdown-menu-end"
-                                                        aria-labelledby="dropdownMenu{{ $u->id }}">
+
+                                                    <ul class="dropdown-menu dropdown-menu-end">
                                                         <li>
                                                             <button class="dropdown-item" data-bs-toggle="modal"
                                                                 data-bs-target="#modalEditSoal{{ $u->id }}">
                                                                 <i class="fa fa-edit me-2"></i> Edit
                                                             </button>
                                                         </li>
+
                                                         <li>
                                                             <form
                                                                 action="{{ route('kelas.hapus-soal', [$kelas->id, $u->id]) }}"
@@ -376,6 +348,7 @@
                                                                 onsubmit="return confirm('Yakin ingin menghapus ujian ini?')">
                                                                 @csrf
                                                                 @method('DELETE')
+
                                                                 <button class="dropdown-item text-danger" type="submit">
                                                                     <i class="fa fa-trash-alt me-2"></i> Hapus
                                                                 </button>
@@ -384,63 +357,21 @@
                                                     </ul>
                                                 </div>
                                             </td>
-                                            @foreach ($ujian_soal as $u)
-                                            <div class="modal fade" id="modalEditSoal{{ $u->id }}" tabindex="-1"
-                                                aria-labelledby="modalEditSoalLabel{{ $u->id }}" aria-hidden="true">
-                                                <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                                                    <div class="modal-content">
-                                                        <form
-                                                            action="{{ route('kelas.update-soal', [$kelas->id, $u->id]) }}"
-                                                            method="POST">
-                                                            @csrf
-                                                            @method('PUT')
-
-                                                            <div class="modal-header">
-                                                                <h5 class="modal-title"
-                                                                    id="modalEditSoalLabel{{ $u->id }}">
-                                                                    Edit Soal: {{ $u->judul_soal }}
-                                                                </h5>
-                                                                <button type="button" class="btn-close"
-                                                                    data-bs-dismiss="modal" aria-label="Tutup"></button>
-                                                            </div>
-
-                                                            <div class="modal-body">
-                                                                <div class="mb-3">
-                                                                    <label for="judul_soal_{{ $u->id }}"
-                                                                        class="form-label">Judul Soal</label>
-                                                                    <input type="text" class="form-control"
-                                                                        id="judul_soal_{{ $u->id }}" name="judul_soal"
-                                                                        value="{{ $u->judul_soal }}" required>
-                                                                </div>
-                                                                <div class="mb-3">
-                                                                    <label for="waktu_ujian_{{ $u->id }}"
-                                                                        class="form-label">Waktu Ujian (menit)</label>
-                                                                    <input type="number" class="form-control"
-                                                                        id="waktu_ujian_{{ $u->id }}" name="waktu_ujian"
-                                                                        value="{{ $u->waktu_ujian }}" required>
-                                                                </div>
-                                                            </div>
-
-                                                            <div class="modal-footer">
-                                                                <button type="button" class="btn btn-secondary"
-                                                                    data-bs-dismiss="modal">Batal</button>
-                                                                <button type="submit" class="btn btn-primary">Simpan
-                                                                    Perubahan</button>
-                                                            </div>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            @endforeach
-
                                         </tr>
-                                        @endforeach
+                                        @empty
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">
+                                                Belum ada ujian
+                                            </td>
+                                        </tr>
+                                        @endforelse
                                     </tbody>
+
                                 </table>
                             </div>
 
                             {{-- Modal detail soal --}}
-                            @foreach ($ujian_soal as $u)
+                            @foreach ($ujian as $u)
                             <div class="modal fade" id="modalDetailSoal{{ $u->id }}" tabindex="-1"
                                 aria-labelledby="modalDetailSoalLabel{{ $u->id }}" aria-hidden="true">
                                 <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -521,7 +452,7 @@
                                 <div class="col-6 text-end">
                                     <a class="btn bg-gradient-dark mb-0" data-bs-toggle="modal"
                                         data-bs-target="#addMaterialModal">
-                                        <i class="fas fa-plus"></i>&nbsp;&nbsp;Tambahkan Soal baru
+                                        <i class="fas fa-plus"></i>&nbsp;&nbsp;Tambahkan Materi
                                     </a>
                                 </div>
                                 <div class="card-body px-0 pt-0 pb-2">
@@ -544,23 +475,27 @@
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                @foreach ($kelas->materials as $material)
+                                                @forelse ($materi as $material)
                                                 <tr>
                                                     <td>
                                                         <div class="d-flex px-2 align-items-center">
                                                             <h6 class="mb-0 text-sm">{{ $material->judul }}</h6>
                                                         </div>
                                                     </td>
+
                                                     <td>
                                                         <a href="{{ asset('storage/' . $material->file_path) }}"
                                                             target="_blank" class="btn btn-sm btn-info">
                                                             Lihat File
                                                         </a>
                                                     </td>
+
                                                     <td>
                                                         <p class="text-sm font-weight-bold mb-0">
-                                                            {{ $material->created_at->format('d M Y') }}</p>
+                                                            {{ $material->created_at->format('d M Y') }}
+                                                        </p>
                                                     </td>
+
                                                     <td class="align-middle text-center">
                                                         <form
                                                             action="{{ route('admin.materials.destroy', $material->id) }}"
@@ -572,15 +507,15 @@
                                                         </form>
                                                     </td>
                                                 </tr>
-                                                @endforeach
-
-                                                @if($kelas->materials->isEmpty())
+                                                @empty
                                                 <tr>
-                                                    <td colspan="4" class="text-center text-muted">Belum ada materi
-                                                        ditambahkan.</td>
+                                                    <td colspan="4" class="text-center text-muted">
+                                                        Belum ada materi ditambahkan.
+                                                    </td>
                                                 </tr>
-                                                @endif
+                                                @endforelse
                                             </tbody>
+
                                         </table>
                                     </div>
                                 </div>
@@ -591,75 +526,93 @@
                     </div>
 
                     {{-- Modal Tambah Materi --}}
+                    {{-- Modal Tambah Materi --}}
                     <div class="modal fade" id="addMaterialModal" tabindex="-1" aria-labelledby="addMaterialModalLabel"
                         aria-hidden="true">
-                        <div class="modal-dialog">
+
+                        <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content">
+
                                 <form action="{{ route('admin.materials.store') }}" method="POST"
                                     enctype="multipart/form-data">
                                     @csrf
-                                    <input type="hidden" name="mapel_id" value="{{ $kelas->id }}">
+
+                                    {{-- PENTING: KIRIM ID MAPEL --}}
+                                    <input type="hidden" name="mapel_id" value="{{ $mapel->id }}">
 
                                     <div class="modal-header">
-                                        <h5 class="modal-title" id="addMaterialModalLabel">Tambah Materi</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                            aria-label="Close"></button>
+                                        <h5 class="modal-title" id="addMaterialModalLabel">
+                                            Tambah Materi - {{ $mapel->nama_mapel }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
 
                                     <div class="modal-body">
+
                                         <div class="mb-3">
-                                            <label for="judul" class="form-label">Judul Materi</label>
-                                            <input type="text" class="form-control" id="judul" name="judul" required>
+                                            <label class="form-label">Judul Materi</label>
+                                            <input type="text" class="form-control" name="judul" required>
                                         </div>
 
                                         <div class="mb-3">
-                                            <label for="file" class="form-label">File Materi</label>
-                                            <input type="file" class="form-control" id="file" name="file" required>
+                                            <label class="form-label">File Materi</label>
+                                            <input type="file" class="form-control" name="file" required>
                                         </div>
+
                                     </div>
 
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary"
-                                            data-bs-dismiss="modal">Batal</button>
-                                        <button type="submit" class="btn btn-primary">Simpan</button>
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                            Batal
+                                        </button>
+
+                                        <button type="submit" class="btn btn-primary">
+                                            Simpan
+                                        </button>
                                     </div>
+
                                 </form>
+
                             </div>
                         </div>
                     </div>
 
 
+
                 </div>
-{{-- modal tambah vidio --}}
-<div class="modal fade" id="addVideoModal" tabindex="-1" aria-labelledby="addVideoModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="addVideoModalLabel">Tambah Materi Video</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-            </div>
-            <form action="{{ route('kelas.tambahVideoMateri', $kelas->id) }}" method="POST">
-                @csrf
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="judul" class="form-label">Judul Video</label>
-                        <input type="text" class="form-control" id="judul" name="judul"
-                            placeholder="Contoh: Pengantar Laravel" required>
+                {{-- modal tambah vidio --}}
+                <div class="modal fade" id="addVideoModal" tabindex="-1" aria-labelledby="addVideoModalLabel"
+                    aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="addVideoModalLabel">Tambah Materi Video</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Tutup"></button>
+                            </div>
+                            <form action="{{ route('kelas.tambahVideoMateri', $mapel->id) }}" method="POST">
+                                @csrf
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label for="judul" class="form-label">Judul Video</label>
+                                        <input type="text" class="form-control" id="judul" name="judul"
+                                            placeholder="Contoh: Pengantar Laravel" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="youtube_url" class="form-label">YouTube URL</label>
+                                        <input type="url" class="form-control" id="youtube_url" name="youtube_url"
+                                            placeholder="https://www.youtube.com/watch?v=xxxx" required>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary"
+                                        data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn btn-primary">Simpan</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="youtube_url" class="form-label">YouTube URL</label>
-                        <input type="url" class="form-control" id="youtube_url" name="youtube_url"
-                            placeholder="https://www.youtube.com/watch?v=xxxx" required>
-                    </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
                 {{-- Script for adding questions dynamically --}}
                 <script>

@@ -68,15 +68,19 @@
                         </div>
                     </div>
 
-                    <div class="card-footer bg-light px-4 py-3 border-0">
+                   <div class="card-footer bg-light px-4 py-3 border-0">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center">
-                                <i class="fas fa-user-tie text-primary mr-2"></i>
+                                <i class="fas fa-user-tie text-primary me-2"></i>
                                 <span class="text-muted small">Guru Pengampu</span>
                             </div>
-                            <span class="text-dark font-weight-semibold small">Bu Tina</span>
+                            <span class="text-dark fw-semibold small">
+                                {{ $mapel->guru->name ?? 'Guru Tidak Diketahui' }}
+                            </span>
                         </div>
                     </div>
+
+
 
                     <div class="px-4 pb-4">
                         <a href="{{ route('kelas.detail', ['id' => $mapel->id]) }}" class="btn btn-primary btn-block mt-3">Lihat detail mapel</a>

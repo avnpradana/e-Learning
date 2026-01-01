@@ -26,4 +26,11 @@ class PendaftaranKelas extends Model
     {
         return $this->belongsTo(Kelas::class);
     }
+    
+    public function pengajuanSiswa()
+    {
+        return $this->hasMany(PendaftaranKelas::class, 'kelas_id')
+                    ->where('status', 'diajukan');
+    }
 }
+

@@ -28,15 +28,15 @@ class UsersController extends Controller
             'avatar'                => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
-        // Proses upload avatar jika ada
+        
         if ($request->hasFile('avatar')) {
             $validated['avatar'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        // Enkripsi password
+        
         $validated['password'] = bcrypt($validated['password']);
 
-        // Simpan ke database
+        
         Users::create($validated);
 
         return redirect()->route('users.index')
@@ -55,19 +55,19 @@ class UsersController extends Controller
             'avatar'                => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
-        // Proses upload avatar jika ada
+        
         if ($request->hasFile('avatar')) {
             $validated['avatar'] = $request->file('avatar')->store('avatars', 'public');
         }
 
-        // Enkripsi password jika diisi
+        
         if (!empty($validated['password'])) {
             $validated['password'] = bcrypt($validated['password']);
         } else {
             unset($validated['password']);
         }
 
-        // Update ke database
+        
         $user->update($validated);
 
         return redirect()->route('users.index')

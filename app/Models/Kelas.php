@@ -3,38 +3,45 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kelas extends Model
 {
     protected $guarded = [];
 
-    /**
-     * Relasi ke model User: satu kelas memiliki banyak user.
-     */
-    public function users(): HasMany
+   
+    public function siswa(): BelongsToMany
     {
-        return $this->hasMany(Users::class, 'id'); // Pastikan ini konsisten
+        return $this->belongsToMany(
+            Users::class,
+            'kelas_siswa', 
+            'kelas_id',    
+            'user_id'      
+        )->withTimestamps();
     }
-    public function videoMateris()
+
+    
+    public function guru()
     {
-        return $this->hasMany(VideoMateri::class);
+        return $this->belongsTo(Users::class, 'user_id'); 
     }
-     public function pendaftaranKelas()
+
+
+    public function pendaftaranKelas(): HasMany
     {
         return $this->hasMany(PendaftaranKelas::class, 'kelas_id');
     }
-    
-    public function waliKelas()
-        {
-            return $this->belongsTo(User::class, 'wali_kelas_id');
-        }
 
-     public function materials()
+    public function pengajuanSiswa(): HasMany
+    {
+        return $this->hasMany(PendaftaranKelas::class, 'kelas_id');
+    }
+
+  
+    public function materials(): HasMany
     {
         return $this->hasMany(Material::class, 'mapel_id', 'mapel_id');
     }
-
-
-
 }

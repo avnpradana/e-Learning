@@ -15,8 +15,7 @@ public function run(): void
 {
     $this->call([
         UsersSeeder::class,
-        KelasSeeder::class,
-        KelasMapelSeeder::class,
+        
       
        
     ]);

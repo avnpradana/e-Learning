@@ -10,6 +10,7 @@ use App\Http\Controllers\DetailkelasController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KelassController;
 use App\Http\Controllers\GuruController;
+use App\Http\Controllers\Admin\NilaiController;
 use App\Http\Controllers\Admin\PodcastController;
 use App\Http\Controllers\PodcastFrontendController;
 use App\Http\Controllers\Admin\MaterialController;
@@ -30,31 +31,34 @@ Route::middleware('auth')->group(function () {
         Route::post('/users', [UsersController::class, 'store'])->name('users.store');
         Route::put('/users/{id}', [UsersController::class, 'update'])->name('users.update');
         Route::delete('/users/{id}', [UsersController::class, 'destroy'])->name('users.hapus');
-
-        // Kelas routes for admin/guru
         Route::get('/kelas', [KelasController::class, 'index'])->name('kelas.index');
         Route::post('/kelas', [KelasController::class, 'store'])->name('kelas.store');
         Route::get('/kelas/{id}', [KelasController::class, 'show'])->name('kelas.show');
-        Route::get('/kelas/detail/{id}', [KelasController::class, 'detailkelas'])->name('admin.kelas.detail');
-        Route::get('/kelas/{id}/mapel', [KelasController::class, 'tampilmapel'])->name('kelas.mapel.detail');
+        Route::get('/kelas/detail/{id}', [KelasController::class, 'detailkelas'])->name('kelas.detail');Route::get('/kelas/{kelas}/mapel', [KelasController::class, 'tampilmapel'])->name('kelas.mapel');
+        Route::get('/mapel/{mapel}', [KelasController::class, 'detailMapel'])->name('mapel.detail');   
         Route::post('/kelas/{id}/tambahmapel', [KelasController::class, 'tambahmapel'])->name('kelas.tambahmapel');
         Route::post('/kelas/{id}/tambah-video', [KelasController::class, 'tambahVideoMateri'])->name('kelas.tambahVideoMateri');
-        Route::post('/kelas/{id}/tambah-soal', [KelasController::class, 'tambahSoal'])->name('kelas.tambah-soal');
+        Route::post('/mapel/{mapel}/tambah-soal', [KelasController::class, 'tambahSoal'])->name('kelas.tambah-soal');
         Route::delete('/kelas/{id}/hapus-soal/{soalId}', [KelasController::class, 'hapussoal'])->name('kelas.hapus-soal');
         Route::put('/kelas/{id}/update-soal/{soalId}', [KelasController::class, 'updateSoal'])->name('kelas.update-soal');
         Route::put('/mapel/{id}', [KelasController::class, 'updateMapel'])->name('mapel.update');
         Route::delete('/mapel/{id}', [KelasController::class, 'hapusMapel'])->name('mapel.hapus');
         Route::put('/admin/mapel/{id}/wali', [KelasController::class, 'setWaliKelas'])->name('mapel.setWaliKelas');
         Route::get('/admin/nilai-siswa', [KelasController::class, 'nilaiSiswa'])->name('admin.nilai.siswa');
+        Route::get('/nilai/export/excel/{soal}', [NilaiController::class, 'exportExcel'])->name('admin.nilai.export.excel');
+        Route::get('/admin/nilai/export/excel/{soal_id}',[NilaiController::class, 'exportExcel'])->name('admin.nilai.export.excel');
         Route::get('/pengajuan-kelas', [KelasController::class, 'daftarPengajuan'])->name('admin.pengajuan.kelas');
-        Route::post('/pengajuan-kelas/{id}/acc', [KelasController::class, 'accPengajuan'])->name('admin.pengajuan.acc');
-        Route::post('/pengajuan-kelas/{id}/tolak', [KelasController::class, 'tolakPengajuan'])->name('admin.pengajuan.tolak');
         Route::get('/podcast', [PodcastController::class, 'index'])->name('podcast.index');
         Route::get('/podcast/create', [PodcastController::class, 'create'])->name('podcast.create');
         Route::post('/podcast', [PodcastController::class, 'store'])->name('podcast.store');
         Route::post('/', [KelasController::class, 'storemateri'])->name('admin.materials.store');
         Route::delete('/{id}', [KelasController::class, 'destroy'])->name('admin.materials.destroy');
+        Route::post('/kelas/pengajuan/{id}/acc', [KelasController::class, 'accPengajuan'])->name('kelas.pengajuan.acc');
+        Route::post('/kelas/pengajuan/{id}/tolak', [KelasController::class, 'tolakPengajuan'])->name('kelas.pengajuan.tolak');
+
+     
     });
+
 });
 
 
@@ -71,6 +75,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/kelas/ajukan', [KelassController::class, 'ajukanKelas'])->name('ajukanKelas');
     Route::get('/guru', [GuruController::class, 'index'])->name('guru.index');
     Route::get('/podcast', [PodcastFrontendController::class, 'index'])->name('frontend.podcast');
+    Route::post('/kelas/join-kode', [KelassController::class, 'joinDenganKode'])->name('kelas.join.kode');
 });
 
 
@@ -78,6 +83,8 @@ Route::get('/login', [AuthController::class, 'login'])->name('login');
 Route::post('/submitLogin', [AuthController::class, 'submitLogin'])->name('login.simpan');
 Route::post('/register', [AuthController::class, 'tambah'])->name('login.tambah');
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/register/guru', [AuthController::class, 'indexguru'])->name('register.guru');
+Route::post('/register/guru', [AuthController::class, 'storeGuru'])->name('register.guru.simpan');
 
 
 Route::post('/logout', function () {
@@ -85,4 +92,4 @@ Route::post('/logout', function () {
     return redirect('/login');
 })->name('logout');
 Route::get('/register', [AuthController::class, 'register'])->name('register');
-// Route::post('/kelas/{id}/mapel', [AuthController::class, 'tambah'])->name('detailkelas');
+
